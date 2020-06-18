@@ -8,10 +8,11 @@ COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
 # filename without extension: 'python3.6'
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Naming/#_common_character_set_for_package_naming
-FILENAME_RE = r'[a-zA-Z0-9_.+-]+'
-SUFFIXES = "spec", "rpmlintrc"
+PKGNAME_RE = r'[a-zA-Z0-9_.+-]+'
+SUFFIXES_RE = r"\.(spec|rpmlintrc)"
 # This is what git does: "a" in "a/python37.spec"
-PREFIXES = ("a", "b")
+PREFIXES_RE = r'(a|b)'
+RENAME_RE = f"(?P<prefix>{PREFIXES_RE})/%s(?P<suffix>{SUFFIXES_RE})"
 
 
 def parse_link(link):
@@ -35,20 +36,17 @@ def rename(content, original_name, current_name):
 
     def replace(regs):
         prefix = regs.group('prefix')
+        new_name = current_name.encode("utf8")
         suffix = regs.group('suffix')
-        line = f"{prefix}/{current_name}.{suffix}"
-        return line.encode('utf8')
+        return b"%s/%s%s" % (prefix, new_name, suffix)
 
     if original_name is not None:
-        name = re.escape(original_name)
+        name_regex = re.escape(original_name)
     else:
-        name = FILENAME_RE
-    original = (r"(?P<prefix>%s)/%s\.(?P<suffix>%s)"
-                % ('|'.join(PREFIXES),
-                   name,
-                   '|'.join(SUFFIXES)))
-    original = original.encode('utf-8')
-    content = re.sub(original, replace, content)
+        name_regex = PKGNAME_RE
+    regex = RENAME_RE % name_regex
+    regex = regex.encode('utf-8')
+    content = re.sub(regex, replace, content)
     return content
 
 
