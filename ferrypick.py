@@ -1,4 +1,3 @@
-#!/usr/bin/python3
 import os.path
 import re
 import subprocess
@@ -8,12 +7,11 @@ import urllib.request
 COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a-f]+)")
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
 # filename without extension: 'python3.6'
-FILENAME_RE = r'[a-zA-Z0-9_.]+'
+# https://docs.fedoraproject.org/en-US/packaging-guidelines/Naming/#_common_character_set_for_package_naming
+FILENAME_RE = r'[a-zA-Z0-9_.+-]+'
 SUFFIXES = "spec", "rpmlintrc"
 # This is what git does: "a" in "a/python37.spec"
 PREFIXES = ("a", "b")
-# Always assume UTF-8
-ENCODING = "utf-8"
 
 
 def parse_link(link):
@@ -38,7 +36,8 @@ def rename(content, original_name, current_name):
     def replace(regs):
         prefix = regs.group('prefix')
         suffix = regs.group('suffix')
-        return f"{prefix}/{current_name}.{suffix}"
+        line = f"{prefix}/{current_name}.{suffix}"
+        return line.encode('utf8')
 
     if original_name is not None:
         name = re.escape(original_name)
@@ -48,6 +47,7 @@ def rename(content, original_name, current_name):
                 % ('|'.join(PREFIXES),
                    name,
                    '|'.join(SUFFIXES)))
+    original = original.encode('utf-8')
     content = re.sub(original, replace, content)
     return content
 
@@ -55,8 +55,7 @@ def rename(content, original_name, current_name):
 def download(link):
     print(f"Downloading {link}")
     with urllib.request.urlopen(link) as response:
-        conte = response.read()
-    content = content.decode(ENCODING)
+        content = response.read()
     return content
 
 
@@ -84,7 +83,7 @@ def main():
         current_name = os.path.basename(current_name)
 
     if os.path.exists(link):
-        with open(link, encoding=ENCODING) as fp:
+        with open(link, 'rb') as fp:
             content = fp.read()
         original_name = None
     else:
@@ -94,7 +93,7 @@ def main():
     content = rename(content, original_name, current_name)
 
     filename = 'ferrypick.patch'
-    with open(filename, 'w', encoding=ENCODING) as  fp:
+    with open(filename, 'wb') as  fp:
         fp.write(content)
         fp.flush()
 
@@ -102,9 +101,9 @@ def main():
     print(f"$ {cmd}")
     exitcode = execute(cmd)
     if exitcode:
-        print()
-        print(f"{cmd} failed with exit code {exitcode}")
-        print(f"Patch stored as: {filename}")
+        print(file=sys.stderr)
+        print(f"{cmd} failed with exit code {exitcode}", file=sys.stderr)
+        print(f"Patch stored as: {filename}", file=sys.stderr)
         sys.exit(exitcode)
 
     os.unlink(filename)
