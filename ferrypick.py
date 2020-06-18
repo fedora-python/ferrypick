@@ -1,15 +1,19 @@
-import contextlib
+#!/usr/bin/python3
 import os.path
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import urllib.request
 
 COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a-f]+)")
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
-REPLACE_SUFFIXES = "spec", "rpmlintrc"
+# filename without extension: 'python3.6'
+FILENAME_RE = r'[a-zA-Z0-9_.]+'
+SUFFIXES = "spec", "rpmlintrc"
+# This is what git does: "a" in "a/python37.spec"
+PREFIXES = ("a", "b")
+# Always assume UTF-8
+ENCODING = "utf-8"
 
 
 def parse_link(link):
@@ -23,29 +27,37 @@ def parse_link(link):
     raise ValueError("Unrecognized link")
 
 
-def rename(bytesline, original_name, current_name):
+def rename(content, original_name, current_name):
     """
     On a given bytes line, naïvely replace original package name with current package name.
-    Works on pkgname.spec and pkgname.rpmlintrc only (as defined in REPLACE_SUFFIXES).
+    Works on pkgname.spec and pkgname.rpmlintrc only (as defined in SUFFIXES).
     """
-    if original_name != current_name:
-        for suffix in REPLACE_SUFFIXES:
-            for prefix in "a", "b":  # this is what git does
-                original = f"{prefix}/{original_name}.{suffix}".encode("utf-8")
-                current = f"{prefix}/{current_name}.{suffix}".encode("utf-8")
-                bytesline = bytesline.replace(original, current)
-    return bytesline
+    if original_name is not None and original_name == current_name:
+        return content
+
+    def replace(regs):
+        prefix = regs.group('prefix')
+        suffix = regs.group('suffix')
+        return f"{prefix}/{current_name}.{suffix}"
+
+    if original_name is not None:
+        name = re.escape(original_name)
+    else:
+        name = FILENAME_RE
+    original = (r"(?P<prefix>%s)/%s\.(?P<suffix>%s)"
+                % ('|'.join(PREFIXES),
+                   name,
+                   '|'.join(SUFFIXES)))
+    content = re.sub(original, replace, content)
+    return content
 
 
-@contextlib.contextmanager
-def patch(link, original_name, current_name):
+def download(link):
     print(f"Downloading {link}")
-    with tempfile.NamedTemporaryFile(suffix=".patch") as tmp_file:
-        with urllib.request.urlopen(link) as response:
-            for line in response:
-                tmp_file.write(rename(line, original_name, current_name))
-            tmp_file.flush()
-        yield tmp_file.name
+    with urllib.request.urlopen(link) as response:
+        conte = response.read()
+    content = content.decode(ENCODING)
+    return content
 
 
 def stdout(cmd):
@@ -53,23 +65,49 @@ def stdout(cmd):
 
 
 def execute(cmd):
-    return subprocess.run(cmd, shell=True, text=True)
+    proc = subprocess.run(cmd, shell=True, text=True)
+    return proc.returncode
 
 
 def main():
     # TODO?: Add more sophisticated argument parsing
     if len(sys.argv) < 2:
-        sys.exit(f"Usage: {sys.argv[0]} COMMIT_OR_PR_LINK [CURRENT_PKGNAME]")
+        for arg in ("COMMIT", "PR_LINK", "FILENAME"):
+            print(f"Usage: {sys.argv[0]} {arg} [CURRENT_PKGNAME]")
+        sys.exit(1)
+
     link = sys.argv[1]
     try:
         current_name = sys.argv[2]
     except IndexError:
-        current_name = os.path.basename(stdout("git rev-parse --show-toplevel"))
+        current_name = stdout("git rev-parse --show-toplevel")
+        current_name = os.path.basename(current_name)
 
-    original_name, patch_link = parse_link(link)
-    with patch(patch_link, original_name, current_name) as p:
-        print(f"$ git am --reject {p}")
-        execute(f"git am --reject {p}")
+    if os.path.exists(link):
+        with open(link, encoding=ENCODING) as fp:
+            content = fp.read()
+        original_name = None
+    else:
+        original_name, patch_link = parse_link(link)
+        content = download(patch_link)
+
+    content = rename(content, original_name, current_name)
+
+    filename = 'ferrypick.patch'
+    with open(filename, 'w', encoding=ENCODING) as  fp:
+        fp.write(content)
+        fp.flush()
+
+    cmd = f"git am --reject {filename}"
+    print(f"$ {cmd}")
+    exitcode = execute(cmd)
+    if exitcode:
+        print()
+        print(f"{cmd} failed with exit code {exitcode}")
+        print(f"Patch stored as: {filename}")
+        sys.exit(exitcode)
+
+    os.unlink(filename)
 
 
 if __name__ == "__main__":
