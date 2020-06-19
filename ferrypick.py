@@ -28,7 +28,8 @@ def parse_link(link):
 
 def rename(content, original_name, current_name):
     """
-    On a given bytes line, naïvely replace original package name with current package name.
+    In a given bytes patch-content, replace original package name with current package name.
+    If original_name is None, it replaces a more general regular expression instead.
     Works on pkgname.spec and pkgname.rpmlintrc only (as defined in SUFFIXES).
     """
     if original_name is not None and original_name == current_name:
