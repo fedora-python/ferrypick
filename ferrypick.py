@@ -112,7 +112,7 @@ def main():
     content = rename(content, original_name, current_name)
 
     filename = 'ferrypick.patch'
-    with open(filename, 'wb') as  fp:
+    with open(filename, 'wb') as fp:
         fp.write(content)
         fp.flush()
 
