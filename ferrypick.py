@@ -77,8 +77,8 @@ def main():
     try:
         current_name = sys.argv[2]
     except IndexError:
-        current_name = stdout("git rev-parse --show-toplevel")
-        current_name = os.path.basename(current_name)
+        git_toplevel = stdout("git rev-parse --show-toplevel")
+        current_name = os.path.basename(git_toplevel)
 
     if os.path.exists(link):
         with open(link, 'rb') as fp:
