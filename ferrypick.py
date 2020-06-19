@@ -67,7 +67,7 @@ def execute(cmd):
     return proc.returncode
 
 
-def main():
+def parse_args():
     # TODO?: Add more sophisticated argument parsing
     if len(sys.argv) < 2:
         for arg in ("COMMIT", "PR_LINK", "FILENAME"):
@@ -81,6 +81,10 @@ def main():
         git_toplevel = stdout("git rev-parse --show-toplevel")
         current_name = os.path.basename(git_toplevel)
 
+    return (link, current_name)
+
+
+def get_patch_content(link):
     if os.path.exists(link):
         with open(link, 'rb') as fp:
             content = fp.read()
@@ -88,14 +92,10 @@ def main():
     else:
         original_name, patch_link = parse_link(link)
         content = download(patch_link)
+    return (content, original_name)
 
-    content = rename(content, original_name, current_name)
 
-    filename = 'ferrypick.patch'
-    with open(filename, 'wb') as  fp:
-        fp.write(content)
-        fp.flush()
-
+def apply_patch(filename):
     cmd = f"git am --reject {filename}"
     print(f"$ {cmd}")
     exitcode = execute(cmd)
@@ -105,6 +105,18 @@ def main():
         print(f"Patch stored as: {filename}", file=sys.stderr)
         sys.exit(exitcode)
 
+
+def main():
+    link, current_name = parse_args()
+    content, original_name = get_patch_content(link)
+    content = rename(content, original_name, current_name)
+
+    filename = 'ferrypick.patch'
+    with open(filename, 'wb') as  fp:
+        fp.write(content)
+        fp.flush()
+
+    apply_patch(filename)
     os.unlink(filename)
 
 
