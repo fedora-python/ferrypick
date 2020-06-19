@@ -12,7 +12,7 @@ PKGNAME_RE = r'[a-zA-Z0-9_.+-]+'
 SUFFIXES_RE = r"\.(spec|rpmlintrc)"
 # This is what git does: "a" in "a/python37.spec"
 PREFIXES_RE = r'(a|b)'
-RENAME_RE = f"(?P<prefix>{PREFIXES_RE})/%s(?P<suffix>{SUFFIXES_RE})"
+RENAME_RE_TEMPLATE = f"(?P<prefix>{PREFIXES_RE})/{{}}(?P<suffix>{SUFFIXES_RE})"
 
 
 def parse_link(link):
@@ -45,7 +45,7 @@ def rename(content, original_name, current_name):
         name_regex = re.escape(original_name)
     else:
         name_regex = PKGNAME_RE
-    regex = RENAME_RE % name_regex
+    regex = RENAME_RE_TEMPLATE.format(name_regex)
     regex = regex.encode('utf-8')
     content = re.sub(regex, replace, content)
     return content
