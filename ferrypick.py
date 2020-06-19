@@ -8,6 +8,7 @@ COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Naming/#_common_character_set_for_package_naming
 PKGNAME_RE = r'[a-zA-Z0-9_.+-]+'
+# Files named pkgname.spec and pkgname.rpmlintrc need to be renamed in patches
 SUFFIXES_RE = r"\.(spec|rpmlintrc)"
 # This is what git does: "a" in "a/python37.spec"
 PREFIXES_RE = r'(a|b)'
