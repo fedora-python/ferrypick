@@ -6,7 +6,6 @@ import urllib.request
 
 COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a-f]+)")
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
-# filename without extension: 'python3.6'
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Naming/#_common_character_set_for_package_naming
 PKGNAME_RE = r'[a-zA-Z0-9_.+-]+'
 SUFFIXES_RE = r"\.(spec|rpmlintrc)"
