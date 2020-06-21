@@ -7,11 +7,11 @@ import urllib.request
 COMMIT_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/c/([0-9a-f]+)")
 PR_RE = re.compile(r"^https://src\.fedoraproject\.org/\S+/([^/\s]+)/pull-request/\d+")
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Naming/#_common_character_set_for_package_naming
-PKGNAME_RE = r'[a-zA-Z0-9_.+-]+'
+PKGNAME_RE = r"[a-zA-Z0-9_.+-]+"
 # Files named pkgname.spec and pkgname.rpmlintrc need to be renamed in patches
 SUFFIXES_RE = r"\.(spec|rpmlintrc)"
 # This is what git does: "a" in "a/python37.spec"
-PREFIXES_RE = r'(a|b)'
+PREFIXES_RE = r"(a|b)"
 RENAME_RE_TEMPLATE = f"(?P<prefix>{PREFIXES_RE})/{{}}(?P<suffix>{SUFFIXES_RE})"
 
 
@@ -36,9 +36,9 @@ def rename(content, original_name, current_name):
         return content
 
     def replace(regs):
-        prefix = regs.group('prefix')
+        prefix = regs.group("prefix")
         new_name = current_name.encode("utf8")
-        suffix = regs.group('suffix')
+        suffix = regs.group("suffix")
         return b"%s/%s%s" % (prefix, new_name, suffix)
 
     if original_name is not None:
@@ -46,7 +46,7 @@ def rename(content, original_name, current_name):
     else:
         name_regex = PKGNAME_RE
     regex = RENAME_RE_TEMPLATE.format(name_regex)
-    regex = regex.encode('utf-8')
+    regex = regex.encode("utf-8")
     content = re.sub(regex, replace, content)
     return content
 
@@ -86,7 +86,7 @@ def parse_args():
 
 def get_patch_content(link):
     if os.path.exists(link):
-        with open(link, 'rb') as fp:
+        with open(link, "rb") as fp:
             content = fp.read()
         original_name = None
     else:
@@ -111,8 +111,8 @@ def main():
     content, original_name = get_patch_content(link)
     content = rename(content, original_name, current_name)
 
-    filename = 'ferrypick.patch'
-    with open(filename, 'wb') as fp:
+    filename = "ferrypick.patch"
+    with open(filename, "wb") as fp:
         fp.write(content)
         fp.flush()
 

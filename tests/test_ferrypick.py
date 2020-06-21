@@ -67,9 +67,9 @@ def test_functional():
         with open(filename, "rb") as fp:
             apply_content = fp.read()
 
-    with mock.patch('sys.argv', argv), \
-         mock.patch.object(ferrypick, 'download', return_value=download_content), \
-         mock.patch.object(ferrypick, 'apply_patch', apply_patch):
+    with mock.patch("sys.argv", argv), mock.patch.object(
+        ferrypick, "download", return_value=download_content
+    ), mock.patch.object(ferrypick, "apply_patch", apply_patch):
         ferrypick.main()
 
     assert apply_content == expected
