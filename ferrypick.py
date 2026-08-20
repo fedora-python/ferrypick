@@ -57,7 +57,8 @@ def rename(content, original_name, current_name):
 
 def download(link):
     print(f"Downloading {link}")
-    with urllib.request.urlopen(link) as response:
+    request = urllib.request.Request(link, headers={"User-Agent": "ferrypick"})
+    with urllib.request.urlopen(request) as response:
         content = response.read()
     return content
 
